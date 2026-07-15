@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Chirp Paste field sheet</title>
+  <rect width="64" height="64" rx="14" fill="#17211c"/>
+  <path d="M17 11h24l9 9v33H17z" fill="#fffdf4" stroke="#ebe7d9" stroke-width="2"/>
+  <path d="M41 11v10h9" fill="#ebe7d9" stroke="#17211c" stroke-width="2"/>
+  <path d="M24 29h19M24 36h14M24 43h17" stroke="#d95d39" stroke-width="4" stroke-linecap="round"/>
+</svg>

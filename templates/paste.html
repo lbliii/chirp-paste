@@ -1,0 +1,149 @@
+{% block page_root %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A private snippet vault with expiring and unlisted sharing.">
+  <title>{% if paste %}{{ paste.title }} · {% endif %}Chirp Paste</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Chirp Paste home">
+      <span class="paper-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Chirp Paste</span>
+    </a>
+    <div class="header-meta"><span>Private field notes</span><a href="https://lbliii.github.io/chirp/">Built with Chirp ↗</a></div>
+  </header>
+
+  {% block notice %}<div id="notice" class="notice wrap{% if not notice %} is-empty{% elif error %} is-error{% endif %}" role="status" aria-live="polite">{{ notice }}</div>{% endblock %}
+
+  {% if page_mode == "detail" %}
+    <main class="wrap detail-main">
+      {% block detail_panel %}
+      <article id="paste-detail" class="paste-detail">
+        <header class="detail-heading">
+          <div>
+            <p class="eyebrow">{{ paste.visibility }} sheet · {{ languages[paste.language] }}</p>
+            <h1>{{ paste.title }}</h1>
+          </div>
+          <div class="detail-actions"><a class="button secondary" href="/raw/{{ paste.slug }}">Raw text</a><a class="button ghost" href="/">New paste</a></div>
+        </header>
+        <div class="sheet-meta">
+          <span>REF / {{ paste.slug }}</span>
+          <span>CREATED / {{ paste.created_at[:10] }}</span>
+          <span>{% if paste.expires_at %}EXPIRES / {{ paste.expires_at[:16] | replace("T", " ") }} UTC{% else %}EXPIRY / NEVER{% endif %}</span>
+        </div>
+        <pre class="code-sheet language-{{ paste.language }}" tabindex="0"><code>{{ highlighted | safe }}</code></pre>
+
+        {% if can_manage %}
+        <details class="manage-sheet" open>
+          <summary>Management capability active <span>edit or destroy this sheet</span></summary>
+          {% if manage_token %}
+          <label class="management-link">Save this management URL<input value="{{ public_base }}/p/{{ paste.slug }}?manage={{ manage_token }}" readonly></label>
+          {% endif %}
+          <form method="post" action="/p/{{ paste.slug }}/edit" class="edit-form">
+            {{ csrf_field() }}
+            <input type="hidden" name="manage_token" value="{{ manage_token }}">
+            <label>Title<input name="title" maxlength="100" value="{{ paste.title }}" required></label>
+            <label>Language<select name="language">{% for value, label in languages.items() %}<option value="{{ value }}"{% if value == paste.language %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <label class="wide">Paste content<textarea name="content" maxlength="65536" required>{{ paste.content }}</textarea></label>
+            <button class="button primary">Update sheet</button>
+          </form>
+          <form method="post" action="/p/{{ paste.slug }}/delete" class="destroy-form">
+            {{ csrf_field() }}<input type="hidden" name="manage_token" value="{{ manage_token }}"><button class="text-button danger">Permanently delete paste</button>
+          </form>
+        </details>
+        {% else %}
+        <aside class="capability-note"><strong>Read-only sheet</strong><span>Editing and deletion require the private management link.</span></aside>
+        {% endif %}
+      </article>
+      {% endblock %}
+    </main>
+  {% else %}
+    <main class="wrap">
+      <section class="workbench">
+        <div class="intro-copy">
+          <p class="eyebrow">Self-hosted snippet vault · no accounts</p>
+          <h1>Pin the useful bit. Share only what you mean to.</h1>
+          <p class="lede">Create a clean code or text sheet, choose its shelf life, and keep the private management link. Raw delivery stays plain text; highlighted views stay safely escaped.</p>
+          <div class="trust-row"><span>64 KiB limit</span><span>Expiring links</span><span>Capability managed</span><span>Zero-input deploy</span></div>
+        </div>
+
+        {% block compose_panel %}
+        <section id="compose-panel" class="compose-panel" aria-labelledby="compose-title">
+          <header><p>NEW FIELD SHEET</p><strong>REF / AUTO</strong></header>
+          <form method="post" action="/paste" hx-post="/paste" hx-target="#compose-panel" hx-swap="outerHTML" class="compose-form">
+            {{ csrf_field() }}
+            <div class="form-heading"><span>01</span><div><h2 id="compose-title">Seal a paste</h2><p>The management URL is shown once after creation.</p></div></div>
+            <label>Title<input name="title" maxlength="100" placeholder="Deploy checklist" required></label>
+            <label class="wide">Text or code<textarea name="content" maxlength="65536" placeholder="Paste the useful bit here…" required></textarea></label>
+            <div class="form-grid">
+              <label>Language<select name="language">{% for value, label in languages.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+              <label>Visibility<select name="visibility"><option value="unlisted">Unlisted</option><option value="public">Public shelf</option></select></label>
+              <label>Expiry<select name="expiry"><option value="never">Never</option><option value="hour">1 hour</option><option value="day">1 day</option><option value="week">7 days</option><option value="month">30 days</option></select></label>
+            </div>
+            <label class="honeypot" aria-hidden="true">Company<input name="company" tabindex="-1" autocomplete="off"></label>
+            <button class="button primary">Seal paste <span>→</span></button>
+          </form>
+        </section>
+        {% endblock %}
+
+        {% block create_receipt %}
+        {% if created %}
+        <section id="compose-panel" class="compose-panel receipt-panel" aria-labelledby="receipt-title">
+          <header><p>SEALED FIELD SHEET</p><strong>REF / {{ created.slug }}</strong></header>
+          <div class="receipt-body"><span class="receipt-mark">✓</span><h2 id="receipt-title">Your paste is ready.</h2><p>Save this management URL before leaving. Chirp Paste stores only its one-way digest.</p><label>Management URL<input value="{{ public_base }}{{ created.manage_url }}" readonly></label><div class="receipt-actions"><a class="button primary" href="{{ created.manage_url }}">Open management view</a><a class="button secondary" href="{{ created.view_url }}">Open read-only view</a></div></div>
+        </section>
+        {% endif %}
+        {% endblock %}
+      </section>
+
+      {% block stats %}
+      <section id="live-stats" class="stats" aria-label="Live paste activity" hx-get="/stats" hx-trigger="every 15s" hx-swap="outerHTML">
+        <article><span>Active sheets</span><strong>{{ stats.active }}</strong><small>Available right now</small></article>
+        <article><span>Public shelf</span><strong>{{ stats.public }}</strong><small>Discoverable below</small></article>
+        <article><span>Timed expiry</span><strong>{{ stats.expiring }}</strong><small>Automatic retirement</small></article>
+        <div class="live-rule"><i></i><span>Live aggregate · refreshes every 15 seconds</span></div>
+      </section>
+      {% endblock %}
+
+      <section class="public-shelf" aria-labelledby="shelf-title">
+        <header><div><p class="eyebrow">Public shelf</p><h2 id="shelf-title">Useful sheets left open</h2></div><span>{{ public_pastes | length }} visible</span></header>
+        <div class="shelf-grid">
+          {% for item in public_pastes %}
+          <a class="shelf-card" href="/p/{{ item.slug }}"><span>{{ languages[item.language] }}</span><h3>{{ item.title }}</h3><p>{{ item.content[:110] }}{% if item.content | length > 110 %}…{% endif %}</p><small>REF / {{ item.slug }} · {% if item.expires_at %}TIMED{% else %}PERMANENT{% endif %}</small></a>
+          {% else %}
+          <div class="empty-state"><span>EMPTY SHELF</span><h3>No public pastes yet.</h3><p>Create one above or keep every sheet unlisted.</p></div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {% block owner_panel %}
+      <section id="owner-dashboard" class="owner-dashboard" aria-label="Paste owner controls">
+        {% if admin %}
+        <header class="dashboard-heading"><div><p class="eyebrow">Owner archive</p><h2>{{ owner_pastes | length }} visible sheet{% if owner_pastes | length != 1 %}s{% endif %}</h2></div><form method="post" action="/admin/logout" hx-post="/admin/logout" hx-target="#owner-dashboard" hx-swap="outerHTML">{{ csrf_field() }}<button class="text-button">Lock archive</button></form></header>
+        <form method="get" action="/" hx-get="/" hx-target="#owner-dashboard" hx-swap="outerHTML" hx-push-url="true" class="search-form"><label><span class="sr-only">Search pastes</span><input type="search" name="q" value="{{ search }}" placeholder="Search title, reference, language…"></label><button>Search</button></form>
+        <div class="archive-list">
+          {% for item in owner_pastes %}
+          <article class="archive-row"><div class="archive-ref"><span>{{ item.language | upper }}</span><code>{{ item.slug }}</code></div><div><a href="/p/{{ item.slug }}"><strong>{{ item.title }}</strong></a><small>{{ item.visibility }} · {% if item.expires_at %}expires {{ item.expires_at[:10] }}{% else %}no expiry{% endif %}</small></div><form method="post" action="/p/{{ item.slug }}/delete" hx-post="/p/{{ item.slug }}/delete" hx-target="#owner-dashboard" hx-swap="outerHTML">{{ csrf_field() }}<input type="hidden" name="manage_token" value=""><button class="text-button danger">Delete</button></form></article>
+          {% else %}<div class="empty-state"><span>NO MATCHES</span><h3>The archive is clear.</h3><p>Create a paste or broaden the search.</p></div>{% endfor %}
+        </div>
+        {% else %}
+        <details class="owner-lock"><summary><span><strong>Owner archive</strong><small>Search and remove every paste from one private view.</small></span><span>UNLOCK →</span></summary><form method="post" action="/admin/login" hx-post="/admin/login" hx-target="#owner-dashboard" hx-swap="outerHTML">{{ csrf_field() }}<label>Generated owner token<input type="password" name="token" autocomplete="current-password" required></label><button class="button secondary">Unlock archive</button></form></details>
+        <div class="owner-preview"><div><span>01 / SEARCH</span><strong>Find any sheet</strong><p>Search public and unlisted pastes by title, reference, or language.</p></div><div><span>02 / CONTROL</span><strong>Owner override</strong><p>Delete stale or unsafe content even when its management link is lost.</p></div><div><span>03 / PRIVACY</span><strong>No accounts</strong><p>Share capability URLs without maintaining a user directory.</p></div></div>
+        {% endif %}
+      </section>
+      {% endblock %}
+
+      <aside class="safety-note"><span aria-hidden="true">⌁</span><div><strong>Safe text by construction</strong><p>Highlighted views escape user content before rendering. Raw routes return <code>text/plain</code> with nosniff headers. Unlisted means hard-to-guess—not end-to-end encrypted.</p></div></aside>
+    </main>
+  {% endif %}
+
+  <footer class="wrap"><span>Chirp Paste</span><p>Small sheets. Explicit lifetimes. Your database.</p><a href="https://github.com/lbliii/chirp-paste">Source & support ↗</a></footer>
+</body>
+</html>
+{% endblock %}
