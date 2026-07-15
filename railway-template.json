@@ -5,7 +5,7 @@
     "slug": "chirp-paste",
     "title": "Snippet & Paste Vault — Chirp + PostgreSQL",
     "repository": "https://github.com/lbliii/chirp-paste",
-    "ref": "v0.1.0",
+    "ref": "v0.1.1",
     "python": "3.14",
     "chirp_spec": ">=0.10,<0.11",
     "chirp_locked": "0.10.2",
@@ -13,10 +13,10 @@
     "health_path": "/ready",
     "owner": "lbliii",
     "support_url": "https://github.com/lbliii/chirp-paste/issues",
-    "status": "draft",
-    "public_url": null,
-    "demo_url": null,
-    "last_successful_smoke": null,
+    "status": "published",
+    "public_url": "https://railway.com/deploy/chirp-paste",
+    "demo_url": "https://web-production-815d2.up.railway.app",
+    "last_successful_smoke": "2026-07-15T20:56:36Z",
     "services": ["web", "postgres"],
     "variables": [
       {"name": "PORT", "source": "railway", "secret": false},
@@ -25,7 +25,8 @@
       {"name": "CHIRP_SECRET_KEY", "source": "template", "secret": true},
       {"name": "PASTE_ADMIN_TOKEN", "source": "template", "secret": true},
       {"name": "RAILWAY_PUBLIC_DOMAIN", "source": "railway", "secret": false},
-      {"name": "CHIRP_SKIP_MIGRATIONS", "source": "template", "secret": false}
+      {"name": "CHIRP_SKIP_MIGRATIONS", "source": "template", "secret": false},
+      {"name": "RAILPACK_PYTHON_VERSION", "source": "template", "secret": false}
     ]
   },
   "required_categories": ["asset", "form", "full-page", "health", "htmx", "oob", "readiness"],

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.1 — 2026-07-15
+
+- Record the published Railway template and canonical demo URLs.
+- Record the successful zero-input proof deployment.
+- Declare the generated Railpack Python 3.14 template variable.
+
 ## v0.1.0 — 2026-07-15
 
 - Publish public and unlisted text/code sheets with bounded lifetimes.
